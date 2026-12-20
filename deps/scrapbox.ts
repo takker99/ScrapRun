@@ -1,2 +1,2 @@
-export * from "https://raw.githubusercontent.com/scrapbox-jp/types/0.10.8/rest.ts";
-export type { Scrapbox } from "https://raw.githubusercontent.com/scrapbox-jp/types/0.10.8/userscript.ts";
+export * from "jsr:@cosense/types@0.12/rest";
+export type { Scrapbox } from "jsr:@cosense/types@0.12/userscript";

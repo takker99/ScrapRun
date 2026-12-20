@@ -1,6 +1,38 @@
 import { toPlantUML } from "./toPlantumlURL.ts";
 import { assertEquals } from "../../deps/testing.ts";
 
+const alphabet =
+  "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_";
+
+/** PlantUMLのencode64をデコードする */
+const decode64 = (encoded: string): Uint8Array => {
+  const bits = [...encoded]
+    .map((char) => alphabet.indexOf(char).toString(2).padStart(6, "0"))
+    .join("");
+  const bytes = new Uint8Array(Math.floor(bits.length / 8));
+  for (let i = 0; i < bytes.length; i++) {
+    bytes[i] = parseInt(bits.slice(i * 8, (i + 1) * 8), 2);
+  }
+  // encode64は3バイト単位なので end に0のパディングが入ることがある
+  let end = bytes.length;
+  while (end > 0 && bytes[end - 1] === 0) end--;
+  return bytes.slice(0, end);
+};
+
+/** 生成したURLが元のUMLを復元できることを確かめる
+ *
+ * deflateのバイト列はDenoのバージョンで変わることがあるので、
+ * 圧縮結果の文字列そのものではなく復元されたUMLを比較する。
+ */
+const assertRoundTrip = async (url: string, uml: string): Promise<void> => {
+  const encoded = url.split("/").at(-1)?.replace(/^~1/, "");
+  assertEquals(encoded !== undefined, true);
+  const bytes = decode64(encoded!);
+  const stream = new Blob([bytes.buffer as ArrayBuffer]).stream()
+    .pipeThrough(new DecompressionStream("deflate"));
+  assertEquals(await new Response(stream).text(), uml);
+};
+
 Deno.test("toPlantUML()", async (t) => {
   await t.step("png", async () => {
     const uml = `
@@ -8,10 +40,12 @@ Deno.test("toPlantUML()", async (t) => {
     class Car
     @enduml
   `;
+    const url = await toPlantUML(uml, "png");
     assertEquals(
-      await toPlantUML(uml, "png"),
-      "https://www.plantuml.com/plantuml/png/~1U9pYKb1GK70eBaaiAYdDpU42yP9p4ekB5PmJYy0yXzIy58WC0000__y30Fz02xO0",
+      url.startsWith("https://www.plantuml.com/plantuml/png/~1"),
+      true,
     );
+    await assertRoundTrip(url, uml);
   });
   await t.step("ascii", async () => {
     const uml = `
@@ -19,10 +53,12 @@ Deno.test("toPlantUML()", async (t) => {
     class Car
     @enduml
   `;
+    const url = await toPlantUML(uml);
     assertEquals(
-      await toPlantUML(uml),
-      "https://www.plantuml.com/plantuml/svg/~1U9pYKb1GK70eBaaiAYdDpU42yP9p4ekB5PmJYy0yXzIy58WC0000__y30Fz02xO0",
+      url.startsWith("https://www.plantuml.com/plantuml/svg/~1"),
+      true,
     );
+    await assertRoundTrip(url, uml);
   });
 
   await t.step("unicode", async () => {
@@ -38,9 +74,11 @@ Deno.test("toPlantUML()", async (t) => {
   [仕事納め] happens 2021-12-28
   [大晦日] happens 2021-12-31
  @endgantt`;
+    const url = await toPlantUML(uml);
     assertEquals(
-      await toPlantUML(uml),
-      "https://www.plantuml.com/plantuml/svg/~1U9noA2v9B2f9JymhAU5IKCZ8J4bLIClFBqdAh-1IK0WeoizAJIvH0AifLZ0oC3BKDJJKDJRWKb28DZHwDgVZoOwkPzFNnAAgCD8rC5H8p4jHICrBGOWP8kjQYqsN8HPTHiYwkh7fCiAYozYGIq51LrVXnSAU9xkw5NHrGOOyRLlpedrph496Oa51QXwI0KOWsSTDwnyththSjFDnyxp7JJinhJ71uZXJaCudkwS-sTNzV4lluwP6BAPRWErUilpPp6NFfY_5L01ogqDgNWeu3W00003__mC095kAVm00",
+      url.startsWith("https://www.plantuml.com/plantuml/svg/~1"),
+      true,
     );
+    await assertRoundTrip(url, uml);
   });
 });
