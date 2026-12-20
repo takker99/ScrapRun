@@ -1,0 +1,11 @@
+{
+  "compilerOptions": {
+    "lib": ["esnext", "dom", "dom.iterable", "deno.ns"]
+  },
+  "lint": {
+    "rules": {
+      // deps are intentionally written as inline specifiers; deno-udd updates them
+      "exclude": ["no-import-prefix"]
+    }
+  }
+}
