@@ -1,5 +1,5 @@
-export * from "https://raw.githubusercontent.com/takker99/scrapbox-userscript-std/0.29.14/rest/mod.ts";
-export * from "https://raw.githubusercontent.com/takker99/scrapbox-userscript-std/0.29.14/title.ts";
-export * from "https://raw.githubusercontent.com/takker99/scrapbox-userscript-std/0.29.14/sleep.ts";
-export * from "https://raw.githubusercontent.com/takker99/scrapbox-userscript-std/0.29.14/is.ts";
-export * from "https://raw.githubusercontent.com/takker99/scrapbox-userscript-std/0.29.14/parseAbsoluteLink.ts";
+export * from "jsr:@cosense/std@0.33.0/rest";
+export * from "jsr:@cosense/std@0.33.0/title";
+export * from "jsr:@cosense/std@0.33.0/parseAbsoluteLink";
+export { delay as sleep } from "jsr:@std/async@1/delay";
+export * from "jsr:@core/unknownutil@4/is";
